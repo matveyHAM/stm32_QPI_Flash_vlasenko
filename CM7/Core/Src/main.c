@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+MT25TL01G_Error_t qspi_init_arry[5];
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -42,6 +42,8 @@
 /* USER CODE BEGIN PM */
 MT25TL01G_Error_t Reset_Enable_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode);
 MT25TL01G_Error_t Reset_Memory_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode);
+MT25TL01G_Error_t Is_Ready_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode);
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -124,6 +126,11 @@ Error_Handler();
   MX_GPIO_Init();
   MX_QUADSPI_Init();
   /* USER CODE BEGIN 2 */
+  qspi_init_arry[0] = Reset_Enable_cmd(&hqspi, MT25TL01G_QPI_MODE);
+  qspi_init_arry[1] = Reset_Memory_cmd(&hqspi, MT25TL01G_QPI_MODE);
+  qspi_init_arry[2] = Is_Ready_cmd(&hqspi, MT25TL01G_QPI_MODE);
+  qspi_init_arry[3] = Reset_Enable_cmd(&hqspi, MT25TL01G_SPI_MODE);
+  qspi_init_arry[4] = Reset_Memory_cmd(&hqspi, MT25TL01G_SPI_MODE);
 
   /* USER CODE END 2 */
 
@@ -210,7 +217,7 @@ static void MX_QUADSPI_Init(void)
   /* USER CODE END QUADSPI_Init 1 */
   /* QUADSPI parameter configuration*/
   hqspi.Instance = QUADSPI;
-  hqspi.Init.ClockPrescaler = 2;
+  hqspi.Init.ClockPrescaler = 6;
   hqspi.Init.FifoThreshold = 1;
   hqspi.Init.SampleShifting = QSPI_SAMPLE_SHIFTING_NONE;
   hqspi.Init.FlashSize = 26;
@@ -292,37 +299,38 @@ if (HAL_QSPI_Command(qspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
 return NO_ERROR;
 }
 
-
 MT25TL01G_Error_t Is_Ready_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode)
 {
-QSPI_CommandTypeDef command_send;
+
+QSPI_CommandTypeDef command_send = {0};
+QSPI_AutoPollingTypeDef pull_settings = {0};
+
 /* Инициализия структуры отправки команд */
 command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
-command_send.Instruction = MEMORY_RESET_CMD;
+command_send.Instruction = READ_STATUS_REG_CMD;
 command_send.AddressMode = QSPI_ADDRESS_NONE;
 command_send.AlternateByteMode = QSPI_ALTERNATE_BYTES_NONE;
-command_send.DataMode = QSPI_DATA_NONE;
-command_send.DummyCycles = 0;
+command_send.DataMode = QSPI_DATA_4_LINES; //нужно дописать тернальный оператор, чтобы сам выбирал, сколько линий
+command_send.DummyCycles = 2;
 command_send.DdrMode = QSPI_DDR_MODE_DISABLE;
 command_send.DdrHoldHalfCycle  = QSPI_DDR_HHC_ANALOG_DELAY;
 command_send.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
+
+pull_settings.AutomaticStop = QSPI_AUTOMATIC_STOP_ENABLE; //автостоп
+pull_settings.StatusBytesSize = 2; //2 байт
+pull_settings.Interval = 0x10; //ну, пусть будет 10
+pull_settings.Mask = 0x0101; //смотрим только на 1 бит
+pull_settings.Match = 0x00; // должен быть ноль
+pull_settings.MatchMode = QSPI_MATCH_MODE_AND; //все должны совпасть
+
 /* Отправка команды */
 
-HAL_QSPI_AutoPolling(qspi, &command_send, QSPI_AutoPollingTypeDef *cfg, DEFAULT_TIMEOUT);
-
-/*
-if (HAL_QSPI_Command(qspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
-{
-	return ERROR_CMD; //возврат кода ошибки отправки команды
+if (HAL_QSPI_AutoPolling(qspi, &command_send, &pull_settings, DEFAULT_TIMEOUT) != HAL_OK) {
+	return ERROR_AUTOPOLLING;
 }
-*/
 
 return NO_ERROR;
 }
-
-
-
-
 
 /* USER CODE END 4 */
 
