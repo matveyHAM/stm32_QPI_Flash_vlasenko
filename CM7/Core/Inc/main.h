@@ -32,6 +32,27 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+typedef enum
+{
+	MT25TL01G_SPI_MODE = 0,     //команды в формате 1-1-1*/
+	MT25TL01G_SPI_2IO_MODE,     //команды в формате 1-1-2
+	MT25TL01G_SPI_4IO_MODE,     //команды в формате 1-1-4
+	MT25TL01G_QPI_MODE          //команды в формате 4-4-4
+}MT25TL01G_Mode_t; //тип данных для выбора режимов работы интерфейса
+
+typedef enum
+{
+	NO_ERROR = 0,
+	ERROR_CMD,
+	ERROR_TRANSMIT,
+	ERROR_RECEIVE,
+	ERROR_AUTOPOLLING
+}MT25TL01G_Error_t; //тип данных для классификации кодов ошибки
+
+
+#define RESET_ENABLE_CMD 0x66
+#define MEMORY_RESET_CMD 0x99
+#define DEFAULT_TIMEOUT 5000
 
 /* USER CODE END Includes */
 

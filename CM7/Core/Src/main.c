@@ -40,7 +40,8 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-
+MT25TL01G_Error_t Reset_Enable_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode);
+MT25TL01G_Error_t Reset_Memory_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode);
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -245,6 +246,83 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+
+MT25TL01G_Error_t Reset_Enable_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode)
+{
+QSPI_CommandTypeDef command_send;
+/* Инициализия структуры отправки команд */
+command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
+command_send.Instruction = RESET_ENABLE_CMD;
+command_send.AddressMode = QSPI_ADDRESS_NONE;
+command_send.AlternateByteMode = QSPI_ALTERNATE_BYTES_NONE;
+command_send.DataMode = QSPI_DATA_NONE;
+command_send.DummyCycles = 0;
+command_send.DdrMode = QSPI_DDR_MODE_DISABLE;
+command_send.DdrHoldHalfCycle  = QSPI_DDR_HHC_ANALOG_DELAY;
+command_send.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
+/* Отправка команды */
+if (HAL_QSPI_Command(qspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
+{
+	return ERROR_CMD; //возврат кода ошибки отправки команды
+}
+
+return NO_ERROR;
+}
+
+MT25TL01G_Error_t Reset_Memory_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode)
+{
+QSPI_CommandTypeDef command_send;
+/* Инициализия структуры отправки команд */
+command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
+command_send.Instruction = MEMORY_RESET_CMD;
+command_send.AddressMode = QSPI_ADDRESS_NONE;
+command_send.AlternateByteMode = QSPI_ALTERNATE_BYTES_NONE;
+command_send.DataMode = QSPI_DATA_NONE;
+command_send.DummyCycles = 0;
+command_send.DdrMode = QSPI_DDR_MODE_DISABLE;
+command_send.DdrHoldHalfCycle  = QSPI_DDR_HHC_ANALOG_DELAY;
+command_send.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
+/* Отправка команды */
+if (HAL_QSPI_Command(qspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
+{
+	return ERROR_CMD; //возврат кода ошибки отправки команды
+}
+
+return NO_ERROR;
+}
+
+
+MT25TL01G_Error_t Is_Ready_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode)
+{
+QSPI_CommandTypeDef command_send;
+/* Инициализия структуры отправки команд */
+command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
+command_send.Instruction = MEMORY_RESET_CMD;
+command_send.AddressMode = QSPI_ADDRESS_NONE;
+command_send.AlternateByteMode = QSPI_ALTERNATE_BYTES_NONE;
+command_send.DataMode = QSPI_DATA_NONE;
+command_send.DummyCycles = 0;
+command_send.DdrMode = QSPI_DDR_MODE_DISABLE;
+command_send.DdrHoldHalfCycle  = QSPI_DDR_HHC_ANALOG_DELAY;
+command_send.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
+/* Отправка команды */
+
+HAL_QSPI_AutoPolling(qspi, &command_send, QSPI_AutoPollingTypeDef *cfg, DEFAULT_TIMEOUT);
+
+/*
+if (HAL_QSPI_Command(qspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
+{
+	return ERROR_CMD; //возврат кода ошибки отправки команды
+}
+*/
+
+return NO_ERROR;
+}
+
+
+
+
 
 /* USER CODE END 4 */
 
