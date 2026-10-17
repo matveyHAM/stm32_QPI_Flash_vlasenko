@@ -53,6 +53,7 @@ typedef enum
 #define RESET_ENABLE_CMD 0x66
 #define MEMORY_RESET_CMD 0x99
 #define READ_STATUS_REG_CMD 0x05
+#define ENTER_4_BYTE_ADDRESS_MODE 0xB7
 #define DEFAULT_TIMEOUT 5000
 
 /* USER CODE END Includes */
