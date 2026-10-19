@@ -55,6 +55,8 @@ typedef enum
 #define READ_STATUS_REG_CMD 0x05
 #define ENTER_4_BYTE_ADDRESS_MODE 0xB7
 #define	WRITE_ENABLE 0x06
+#define	VOL_CONFIG_REG 0x81
+#define ENTER_QPI_MODE 0x35
 #define DEFAULT_TIMEOUT 5000
 
 /* USER CODE END Includes */
