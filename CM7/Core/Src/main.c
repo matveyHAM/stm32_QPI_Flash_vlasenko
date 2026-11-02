@@ -158,7 +158,7 @@ Error_Handler();
   qspi_init_arry[13] = Write_instruction_cmd(&hqspi, MT25TL01G_SPI_MODE, ENTER_QPI_MODE); //переходим в qpi режим
   qspi_init_arry[14] = Read_reg_cmd(&hqspi, MT25TL01G_QPI_MODE, 0x85, &reading_data); //смотрим, жив ли вообще qpi
   qspi_init_arry[15] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
-  qspi_init_arry[16] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1024, DEFAULT_TIMEOUT); //пишем 26 элементов
+  qspi_init_arry[16] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1000, DEFAULT_TIMEOUT); //пишем 26 элементов
   qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 1024, DEFAULT_TIMEOUT);//читаем 26 элементов
 
 //  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
