@@ -49,6 +49,13 @@ typedef enum
 	ERROR_AUTOPOLLING
 }MT25TL01G_Error_t; //тип данных для классификации кодов ошибки
 
+typedef enum
+{
+	SIZE_64KB = 0,     //команды в формате 1-1-1*/
+	SIZE_32KB,     //команды в формате 1-1-2
+	SIZE_4KB,     //команды в формате 1-1-4
+}MT25TL01G_Erase_t; //Размер области зачистки
+
 
 #define RESET_ENABLE_CMD 0x66
 #define MEMORY_RESET_CMD 0x99
@@ -57,7 +64,12 @@ typedef enum
 #define	WRITE_ENABLE 0x06
 #define	VOL_CONFIG_REG 0x81
 #define ENTER_QPI_MODE 0x35
+#define SUBSECTOR_32KB_ERASE 0x5C
+#define SUBSECTOR_4KB_ERASE 0x21
+#define SECTOR_ERASE 0xDC
 #define DEFAULT_TIMEOUT 5000
+
+
 
 /* USER CODE END Includes */
 

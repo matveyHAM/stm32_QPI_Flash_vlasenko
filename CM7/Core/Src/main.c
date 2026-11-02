@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-MT25TL01G_Error_t qspi_init_arry[20];
+MT25TL01G_Error_t qspi_init_arry[30];
 uint16_t reading_data;
 /* USER CODE END Includes */
 
@@ -50,6 +50,8 @@ MT25TL01G_Error_t Read_reg_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode, 
 MT25TL01G_Error_t Write_reg_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode, uint8_t registr, uint16_t *data);
 MT25TL01G_Error_t QSPI_FastRead(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout);
 MT25TL01G_Error_t QSPI_WritePage(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout);
+MT25TL01G_Error_t Sector_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode ,uint32_t Address, MT25TL01G_Erase_t Size);
+MT25TL01G_Error_t Full_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode);
 
 /* USER CODE END PM */
 
@@ -151,9 +153,11 @@ Error_Handler();
   qspi_init_arry[12] = Read_reg_cmd(&hqspi, MT25TL01G_SPI_MODE, 0x85, &reading_data); //смотрим, применились ли настройки
   qspi_init_arry[13] = Write_instruction_cmd(&hqspi, MT25TL01G_SPI_MODE, ENTER_QPI_MODE); //переходим в qpi режим
   qspi_init_arry[14] = Read_reg_cmd(&hqspi, MT25TL01G_QPI_MODE, 0x85, &reading_data); //смотрим, жив ли вообще qpi
-  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);
-  qspi_init_arry[16] = QSPI_WritePage(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 26, DEFAULT_TIMEOUT);
-  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT);
+  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
+  qspi_init_arry[16] = QSPI_WritePage(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 26, DEFAULT_TIMEOUT); //пишем 26 элементов
+  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
+  qspi_init_arry[18] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
+  qspi_init_arry[19] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
 
   /* USER CODE END 2 */
 
@@ -479,6 +483,43 @@ MT25TL01G_Error_t QSPI_WritePage(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mod
 
 }
 
+MT25TL01G_Error_t Sector_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode ,uint32_t Address, MT25TL01G_Erase_t Size) {
+
+	if (Write_instruction_cmd(hqspi, MT25TL01G_QPI_MODE, WRITE_ENABLE) != NO_ERROR) return ERROR_CMD;//разрешаем запись
+	if (auto_pull_cmd(hqspi, MT25TL01G_QPI_MODE, READ_STATUS_REG_CMD, 0x0202, 0x0202) != NO_ERROR) return ERROR_AUTOPOLLING; //ждем
+
+	QSPI_CommandTypeDef command_send = {0};
+
+	command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
+	command_send.Instruction = (Size == SIZE_4KB) ? SUBSECTOR_4KB_ERASE : ((Size == SIZE_32KB) ? SUBSECTOR_32KB_ERASE : SECTOR_ERASE);										0x12;//выбор команды
+	command_send.Address = Address;
+	command_send.AddressMode = QSPI_ADDRESS_4_LINES;
+	command_send.AddressSize = QSPI_ADDRESS_32_BITS;
+	command_send.AlternateByteMode = QSPI_ALTERNATE_BYTES_NONE;
+	command_send.DataMode = QSPI_DATA_NONE;
+	command_send.DummyCycles = 0;//как и прописали в vol reg
+	command_send.DdrMode = QSPI_DDR_MODE_DISABLE;
+	command_send.DdrHoldHalfCycle  = QSPI_DDR_HHC_ANALOG_DELAY;
+	command_send.SIOOMode = QSPI_SIOO_INST_EVERY_CMD;
+
+	if (HAL_QSPI_Command(hqspi, &command_send, DEFAULT_TIMEOUT) != HAL_OK)
+	{
+		return ERROR_CMD; //возврат кода ошибки отправки команды
+	}
+
+	if (auto_pull_cmd(hqspi, MT25TL01G_QPI_MODE, READ_STATUS_REG_CMD, 0x0101, 0x0000) != NO_ERROR) return ERROR_AUTOPOLLING; //ждем
+
+	return NO_ERROR;
+
+}
+
+MT25TL01G_Error_t Full_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode) {
+
+	for (uint16_t i = 0; i < 1024; i++) {
+		if (Sector_Erase(hqspi, Mode ,0x000000, SIZE_64KB) != NO_ERROR) return ERROR_CMD;;
+	}
+	return NO_ERROR;
+}
 
 /* USER CODE END 4 */
 
