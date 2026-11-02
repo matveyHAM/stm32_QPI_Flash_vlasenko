@@ -28,9 +28,8 @@ uint16_t reading_data;
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-uint8_t dst[26];
-uint8_t src[26];
-uint8_t dst2[26];
+uint8_t dst[1024];
+uint8_t src[1024];
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -50,6 +49,7 @@ MT25TL01G_Error_t Read_reg_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode, 
 MT25TL01G_Error_t Write_reg_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode, uint8_t registr, uint16_t *data);
 MT25TL01G_Error_t QSPI_FastRead(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout);
 MT25TL01G_Error_t QSPI_WritePage(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout);
+MT25TL01G_Error_t QSPI_WriteData(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout);
 MT25TL01G_Error_t Sector_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode ,uint32_t Address, MT25TL01G_Erase_t Size);
 MT25TL01G_Error_t Full_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode);
 
@@ -135,8 +135,12 @@ Error_Handler();
   MX_GPIO_Init();
   MX_QUADSPI_Init();
   /* USER CODE BEGIN 2 */
+  for (uint16_t q = 0; q < 4; q++) {
+	  for(uint16_t i = 0; i < 256; i++) {
+		  src[i+(256*q)] = i;
+	  }
+  }
 
-  for(uint8_t i = 25; i <= 50; i++) src[i-25] = i;
 
   qspi_init_arry[0] = Reset_Enable_cmd(&hqspi, MT25TL01G_QPI_MODE);
   qspi_init_arry[1] = Write_instruction_cmd(&hqspi, MT25TL01G_QPI_MODE, MEMORY_RESET_CMD);
@@ -153,11 +157,15 @@ Error_Handler();
   qspi_init_arry[12] = Read_reg_cmd(&hqspi, MT25TL01G_SPI_MODE, 0x85, &reading_data); //смотрим, применились ли настройки
   qspi_init_arry[13] = Write_instruction_cmd(&hqspi, MT25TL01G_SPI_MODE, ENTER_QPI_MODE); //переходим в qpi режим
   qspi_init_arry[14] = Read_reg_cmd(&hqspi, MT25TL01G_QPI_MODE, 0x85, &reading_data); //смотрим, жив ли вообще qpi
-  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
-  qspi_init_arry[16] = QSPI_WritePage(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 26, DEFAULT_TIMEOUT); //пишем 26 элементов
-  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
-  qspi_init_arry[18] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
-  qspi_init_arry[19] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
+  qspi_init_arry[15] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
+  qspi_init_arry[16] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1024, DEFAULT_TIMEOUT); //пишем 26 элементов
+  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 1024, DEFAULT_TIMEOUT);//читаем 26 элементов
+
+//  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
+//  qspi_init_arry[16] = QSPI_WritePage(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 26, DEFAULT_TIMEOUT); //пишем 26 элементов
+//  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
+//  qspi_init_arry[18] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
+//  qspi_init_arry[19] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
 
   /* USER CODE END 2 */
 
@@ -482,6 +490,27 @@ MT25TL01G_Error_t QSPI_WritePage(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mod
 	return NO_ERROR;
 
 }
+
+
+MT25TL01G_Error_t QSPI_WriteData(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode, uint32_t Address, uint8_t* data_p, uint32_t data_size, uint32_t Timeout) {
+	uint32_t pages;
+	uint32_t chunk;
+	pages = data_size / 512;
+	if ((data_size % 512) != 0) {
+		pages++;
+	}
+	for (uint32_t c = 0; c < pages; c++) {
+	        uint32_t offset = c * 512;
+	        /* Размер последней страницы может быть меньше 512 */
+	        chunk = data_size - offset;
+	        if (chunk > 512) {
+	            chunk = 512;
+	        }
+	        if (QSPI_WritePage(hqspi, Mode, Address + offset, data_p  + offset, chunk, Timeout) != NO_ERROR) return ERROR_TRANSMIT;;
+	    }
+	 return NO_ERROR;
+}
+
 
 MT25TL01G_Error_t Sector_Erase(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mode ,uint32_t Address, MT25TL01G_Erase_t Size) {
 
