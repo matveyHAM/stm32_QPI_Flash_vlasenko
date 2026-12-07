@@ -30,6 +30,7 @@ uint16_t reading_data;
 /* USER CODE BEGIN PTD */
 uint8_t dst[1024];
 uint8_t src[1024];
+//uint8_t dst2[50];
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -135,12 +136,12 @@ Error_Handler();
   MX_GPIO_Init();
   MX_QUADSPI_Init();
   /* USER CODE BEGIN 2 */
-  for (uint16_t q = 0; q < 4; q++) {
-	  for(uint16_t i = 0; i < 256; i++) {
-		  src[i+(256*q)] = i;
-	  }
-  }
 
+  for (uint16_t q = 0; q < 4; q++) {
+ 	  for(uint16_t i = 0; i < 256; i++) {
+ 		  src[i+(256*q)] = i;
+ 	  }
+   }
 
   qspi_init_arry[0] = Reset_Enable_cmd(&hqspi, MT25TL01G_QPI_MODE);
   qspi_init_arry[1] = Write_instruction_cmd(&hqspi, MT25TL01G_QPI_MODE, MEMORY_RESET_CMD);
@@ -158,9 +159,10 @@ Error_Handler();
   qspi_init_arry[13] = Write_instruction_cmd(&hqspi, MT25TL01G_SPI_MODE, ENTER_QPI_MODE); //переходим в qpi режим
   qspi_init_arry[14] = Read_reg_cmd(&hqspi, MT25TL01G_QPI_MODE, 0x85, &reading_data); //смотрим, жив ли вообще qpi
   qspi_init_arry[15] = Sector_Erase(&hqspi, MT25TL01G_QPI_MODE ,0x100000, SIZE_4KB);
-  qspi_init_arry[16] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1000, DEFAULT_TIMEOUT); //пишем 26 элементов
-  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 1024, DEFAULT_TIMEOUT);//читаем 26 элементов
-
+  //qspi_init_arry[16] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1000, DEFAULT_TIMEOUT); //пишем 26 элементов
+  //qspi_init_arry[16] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
+  qspi_init_arry[17] = QSPI_WriteData(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 1023, DEFAULT_TIMEOUT); //пишем 26 элементов
+  qspi_init_arry[18] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 1024, DEFAULT_TIMEOUT);//читаем 26 элементов
 //  qspi_init_arry[15] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst, 26, DEFAULT_TIMEOUT);//читаем 26 элементов
 //  qspi_init_arry[16] = QSPI_WritePage(&hqspi, MT25TL01G_QPI_MODE,  0x100000, src, 26, DEFAULT_TIMEOUT); //пишем 26 элементов
 //  qspi_init_arry[17] = QSPI_FastRead(&hqspi, MT25TL01G_QPI_MODE, 0x100000, dst2, 26, DEFAULT_TIMEOUT); //читаем это-же 26 элементов
@@ -292,7 +294,7 @@ static void MX_GPIO_Init(void)
 MT25TL01G_Error_t Reset_Enable_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode)
 {
 QSPI_CommandTypeDef command_send;
-/* Инициализия структуры отправки команд */
+/* �?нициализия структуры отправки команд */
 command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
 command_send.Instruction = RESET_ENABLE_CMD;
 command_send.AddressMode = QSPI_ADDRESS_NONE;
@@ -315,7 +317,7 @@ return NO_ERROR;
 MT25TL01G_Error_t Write_instruction_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode, uint8_t command)
 {
 QSPI_CommandTypeDef command_send;
-/* Инициализия структуры отправки команд */
+/* �?нициализия структуры отправки команд */
 command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
 command_send.Instruction = command;
 command_send.AddressMode = QSPI_ADDRESS_NONE;
@@ -340,7 +342,7 @@ MT25TL01G_Error_t auto_pull_cmd(QSPI_HandleTypeDef *qspi, MT25TL01G_Mode_t Mode,
 QSPI_CommandTypeDef command_send = {0};
 QSPI_AutoPollingTypeDef pull_settings = {0};
 
-/* Инициализия структуры отправки команд */
+/* �?нициализия структуры отправки команд */
 command_send.InstructionMode = (Mode == MT25TL01G_QPI_MODE) ? QSPI_INSTRUCTION_4_LINES : QSPI_INSTRUCTION_1_LINE;
 command_send.Instruction = command;
 command_send.AddressMode = QSPI_ADDRESS_NONE;
@@ -506,7 +508,7 @@ MT25TL01G_Error_t QSPI_WriteData(QSPI_HandleTypeDef *hqspi, MT25TL01G_Mode_t Mod
 	        if (chunk > 512) {
 	            chunk = 512;
 	        }
-	        if (QSPI_WritePage(hqspi, Mode, Address + offset, data_p  + offset, chunk, Timeout) != NO_ERROR) return ERROR_TRANSMIT;;
+	        if (QSPI_WritePage(hqspi, Mode, Address + offset, data_p  + offset, chunk, Timeout) != NO_ERROR) return ERROR_TRANSMIT;
 	    }
 	 return NO_ERROR;
 }
