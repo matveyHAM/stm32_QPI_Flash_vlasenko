@@ -30,6 +30,8 @@ uint16_t reading_data;
 /* USER CODE BEGIN PTD */
 uint8_t dst[1024];
 uint8_t src[1024];
+
+uint32_t tmp_added_by_prof = 912;
 //uint8_t dst2[50];
 /* USER CODE END PTD */
 
